@@ -1599,7 +1599,6 @@ function ProductSheet(_ref9) {
     };
     r.readAsDataURL(file);
   };
-  const margemPDV = form.price && form.costPrice && +form.costPrice > 0 ? ((+form.price - +form.costPrice) / +form.costPrice * 100).toFixed(1) : null;
   const margemAtac = form.priceAtacado && form.costPrice && +form.costPrice > 0 ? ((+form.priceAtacado - +form.costPrice) / +form.costPrice * 100).toFixed(1) : null;
   return /*#__PURE__*/React.createElement(Sheet, {
     onClose: onClose
@@ -1859,43 +1858,17 @@ function ProductSheet(_ref9) {
       marginBottom: 8,
       marginTop: 4
     }
-  }, "Pre\xE7os de Venda"), /*#__PURE__*/React.createElement("div", {
+  }, "Pre\xE7o de Venda"), /*#__PURE__*/React.createElement("div", {
     style: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: 10,
-      marginBottom: 6
+      marginBottom: 10
     }
   }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
       ...S.lbl,
       marginBottom: 5,
-      color: "#E8682A"
-    }
-  }, "\uD83C\uDFEA PDV / Varejo *"), /*#__PURE__*/React.createElement("input", {
-    style: {
-      ...S.input,
-      border: "1px solid #E8682A40"
-    },
-    type: "number",
-    step: "0.01",
-    min: "0",
-    placeholder: "0,00",
-    value: form.price,
-    onChange: e => set("price", e.target.value)
-  }), margemPDV && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 10,
-      color: "#4ade80",
-      marginTop: 3
-    }
-  }, "Margem: ", margemPDV, "%")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...S.lbl,
-      marginBottom: 5,
       color: "#f59e0b"
     }
-  }, "\uD83D\uDCE6 Atacado"), /*#__PURE__*/React.createElement("input", {
+  }, "\uD83D\uDCE6 Pre\xE7o (Atacado) *"), /*#__PURE__*/React.createElement("input", {
     style: {
       ...S.input,
       border: "1px solid #f59e0b40"
@@ -2147,7 +2120,10 @@ function ProductSheet(_ref9) {
       flex: 1,
       justifyContent: "center"
     },
-    onClick: () => onSave(form)
+    onClick: () => onSave({
+      ...form,
+      price: form.priceAtacado
+    })
   }, /*#__PURE__*/React.createElement(Icon, {
     name: "check",
     size: 14
@@ -2940,6 +2916,9 @@ function UsersPage(_ref11) {
   }, {
     k: "atacado",
     l: "Venda Atacado"
+  }, {
+    k: "fiado",
+    l: "Fiado"
   }, {
     k: "estoque",
     l: "Estoque"
@@ -7846,7 +7825,8 @@ function EntregasPage(_ref24) {
       telefone: ped.telefone || "",
       endereco: ped.endereco || "",
       items: ped.itens || [],
-      desconto: ped.desconto || 0
+      desconto: ped.desconto || 0,
+      obs: ped.obs || ""
     });
     setEditPedAddBusca("");
   };
@@ -7865,7 +7845,8 @@ function EntregasPage(_ref24) {
       endereco: editPedForm.endereco,
       itens: editPedForm.items,
       desconto: descontoEdicao,
-      total: newTotal
+      total: newTotal,
+      obs: editPedForm.obs || ""
     } : p));
     // Se a entrega estiver vinculada a uma venda, atualiza também o Histórico.
     if (editPed.vendaId && persistSProp) {
@@ -7874,7 +7855,8 @@ function EntregasPage(_ref24) {
         customer: editPedForm.cliente,
         items: editPedForm.items,
         desconto: descontoEdicao,
-        total: newTotal
+        total: newTotal,
+        obs: editPedForm.obs || ""
       } : x));
     }
     notify("Entrega atualizada ✓");
@@ -8744,6 +8726,29 @@ function EntregasPage(_ref24) {
     }
   })), /*#__PURE__*/React.createElement("div", {
     style: {
+      marginBottom: 14
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...S.lbl,
+      marginBottom: 5
+    }
+  }, "Observa\xE7\xE3o"), /*#__PURE__*/React.createElement("textarea", {
+    value: editPedForm.obs || "",
+    onChange: e => setEditPedForm(f => ({
+      ...f,
+      obs: e.target.value
+    })),
+    placeholder: "Obs do pedido...",
+    style: {
+      ...S.input,
+      height: 52,
+      resize: "none",
+      verticalAlign: "top",
+      fontSize: 13
+    }
+  })), /*#__PURE__*/React.createElement("div", {
+    style: {
       fontSize: 11,
       fontWeight: 700,
       color: "#E8682A",
@@ -9059,6 +9064,241 @@ function BackupList(_ref27) {
       color: "#f59e0b"
     }
   }, "\u21A9\uFE0F"))));
+}
+
+// ── FIADO (CONTROLE DE VENDA A PRAZO) ──────────────────────────────────────────
+function FiadoPage(_refFiado) {
+  let S = _refFiado.S,
+    sales = _refFiado.sales,
+    persistS = _refFiado.persistS,
+    notify = _refFiado.notify;
+  const _useStFiadoExp = useState(null),
+    _useStFiadoExpB = _slicedToArray(_useStFiadoExp, 2),
+    expandido = _useStFiadoExpB[0],
+    setExpandido = _useStFiadoExpB[1];
+  const _useStFiadoParc = useState({}),
+    _useStFiadoParcB = _slicedToArray(_useStFiadoParc, 2),
+    valorParcial = _useStFiadoParcB[0],
+    setValorParcial = _useStFiadoParcB[1];
+  const _useStFiadoVenc = useState({}),
+    _useStFiadoVencB = _slicedToArray(_useStFiadoVenc, 2),
+    vencEdit = _useStFiadoVencB[0],
+    setVencEdit = _useStFiadoVencB[1];
+  const _useStFiadoQuit = useState(false),
+    _useStFiadoQuitB = _slicedToArray(_useStFiadoQuit, 2),
+    mostrarQuitados = _useStFiadoQuitB[0],
+    setMostrarQuitados = _useStFiadoQuitB[1];
+  const hoje = todayStr();
+  const fiadoSales = (sales || []).filter(s => s.payment === "A Prazo").map(s => ({
+    ...s,
+    saldo: Math.max(0, +(s.total || 0) - +(s.fiadoPago || 0))
+  }));
+  const porCliente = {};
+  fiadoSales.forEach(s => {
+    const key = s.customer || "Avulso";
+    if (!porCliente[key]) porCliente[key] = {
+      nome: key,
+      vendas: [],
+      saldoTotal: 0
+    };
+    porCliente[key].vendas.push(s);
+    porCliente[key].saldoTotal += s.saldo;
+  });
+  const todosClientes = Object.values(porCliente).sort((a, b) => b.saldoTotal - a.saldoTotal);
+  const clientesArr = mostrarQuitados ? todosClientes : todosClientes.filter(c => c.saldoTotal > 0.004);
+  const totalDevido = todosClientes.reduce((s, c) => s + c.saldoTotal, 0);
+  const darBaixa = id => {
+    persistS(sales.map(s => s.id === id ? {
+      ...s,
+      fiadoPago: +s.total || 0
+    } : s));
+    notify("Fiado quitado ✓");
+  };
+  const registrarParcial = id => {
+    const v = +valorParcial[id];
+    if (!v || v <= 0) {
+      notify("Informe um valor válido!", "error");
+      return;
+    }
+    persistS(sales.map(s => s.id === id ? {
+      ...s,
+      fiadoPago: Math.min(+s.total || 0, +(s.fiadoPago || 0) + v)
+    } : s));
+    setValorParcial(p => ({
+      ...p,
+      [id]: ""
+    }));
+    notify("Pagamento registrado ✓");
+  };
+  const salvarVencimento = id => {
+    const d = vencEdit[id];
+    persistS(sales.map(s => s.id === id ? {
+      ...s,
+      fiadoVencimento: d || ""
+    } : s));
+    notify("Vencimento salvo ✓");
+  };
+  if (fiadoSales.length === 0) return /*#__PURE__*/React.createElement(EmptyState, {
+    icon: "⚠️",
+    title: "Nenhuma venda a prazo",
+    desc: "Vendas com pagamento \"A Prazo\" aparecem aqui para controle de fiado."
+  });
+  return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: {
+      ...S.card,
+      marginBottom: 14,
+      padding: "14px 16px",
+      border: "1px solid #ef444440"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: { ...S.lbl, marginBottom: 4 }
+  }, "Total em Aberto (Fiado)"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 22,
+      fontWeight: 800,
+      color: "#ef4444"
+    }
+  }, fmt(totalDevido))), /*#__PURE__*/React.createElement("label", {
+    style: {
+      display: "flex",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 12,
+      fontSize: 12,
+      color: "var(--text-secondary)",
+      cursor: "pointer"
+    }
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "checkbox",
+    checked: mostrarQuitados,
+    onChange: e => setMostrarQuitados(e.target.checked)
+  }), "Mostrar clientes quitados"), clientesArr.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    icon: "✅",
+    title: "Tudo em dia!",
+    desc: "Nenhum saldo fiado em aberto."
+  }) : clientesArr.map(c => {
+    const aberto = expandido === c.nome;
+    const temAtraso = c.vendas.some(s => s.saldo > 0.004 && s.fiadoVencimento && s.fiadoVencimento < hoje);
+    return /*#__PURE__*/React.createElement("div", {
+      key: c.nome,
+      style: {
+        ...S.card,
+        marginBottom: 10,
+        padding: 0,
+        overflow: "hidden",
+        border: "1px solid " + (temAtraso ? "#ef444450" : "var(--bg-elevated)")
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      onClick: () => setExpandido(aberto ? null : c.nome),
+      style: {
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "12px 14px",
+        cursor: "pointer"
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 14, fontWeight: 700 }
+    }, c.nome), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--text-secondary)",
+        marginTop: 2
+      }
+    }, c.vendas.length + " venda(s) a prazo" + (temAtraso ? " · ⚠️ atrasado" : ""))), /*#__PURE__*/React.createElement("div", {
+      style: { textAlign: "right" }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 16,
+        fontWeight: 800,
+        color: c.saldoTotal > 0.004 ? "#ef4444" : "#4ade80"
+      }
+    }, fmt(c.saldoTotal)), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 10, color: "var(--icon-muted)" }
+    }, c.saldoTotal > 0.004 ? "em aberto" : "quitado"))), aberto && /*#__PURE__*/React.createElement("div", {
+      style: {
+        borderTop: "1px solid var(--bg-elevated)",
+        padding: "10px 14px"
+      }
+    }, c.vendas.map(s => {
+      const atrasada = s.saldo > 0.004 && s.fiadoVencimento && s.fiadoVencimento < hoje;
+      return /*#__PURE__*/React.createElement("div", {
+        key: s.id,
+        style: {
+          ...S.card,
+          marginBottom: 8,
+          padding: 10,
+          border: "1px solid " + (atrasada ? "#ef444450" : "var(--bg-elevated)")
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "flex",
+          justifyContent: "space-between",
+          fontSize: 12,
+          marginBottom: 4
+        }
+      }, /*#__PURE__*/React.createElement("span", null, s.date + " " + (s.time || "")), /*#__PURE__*/React.createElement("span", {
+        style: { fontWeight: 700 }
+      }, fmt(s.total))), /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: "var(--text-secondary)",
+          marginBottom: 6
+        }
+      }, "Pago: " + fmt(s.fiadoPago || 0) + " · Saldo: ", /*#__PURE__*/React.createElement("b", {
+        style: { color: s.saldo > 0.004 ? "#ef4444" : "#4ade80" }
+      }, fmt(s.saldo))), atrasada && /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontSize: 11,
+          color: "#ef4444",
+          fontWeight: 700,
+          marginBottom: 6
+        }
+      }, "⚠️ Vencido em " + new Date(s.fiadoVencimento + "T12:00").toLocaleDateString("pt-BR")), /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "grid",
+          gridTemplateColumns: "1fr auto",
+          gap: 8,
+          alignItems: "flex-end",
+          marginBottom: 6
+        }
+      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+        style: { ...S.lbl, marginBottom: 3, fontSize: 9 }
+      }, "Vencimento"), /*#__PURE__*/React.createElement("input", {
+        type: "date",
+        style: { ...S.input, padding: "6px 8px", fontSize: 12 },
+        value: vencEdit[s.id] !== undefined ? vencEdit[s.id] : s.fiadoVencimento || "",
+        onChange: e => setVencEdit(v => ({ ...v, [s.id]: e.target.value }))
+      })), /*#__PURE__*/React.createElement("button", {
+        onClick: () => salvarVencimento(s.id),
+        style: { ...S.btn("ghost"), padding: "7px 10px", fontSize: 11 }
+      }, "Salvar")), s.saldo > 0.004 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+        style: {
+          display: "grid",
+          gridTemplateColumns: "1fr auto",
+          gap: 8,
+          alignItems: "flex-end",
+          marginBottom: 6
+        }
+      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+        style: { ...S.lbl, marginBottom: 3, fontSize: 9 }
+      }, "Pagamento parcial (R$)"), /*#__PURE__*/React.createElement("input", {
+        type: "number",
+        step: "0.01",
+        min: "0",
+        style: { ...S.input, padding: "6px 8px", fontSize: 12 },
+        value: valorParcial[s.id] || "",
+        placeholder: "0,00",
+        onChange: e => setValorParcial(v => ({ ...v, [s.id]: e.target.value }))
+      })), /*#__PURE__*/React.createElement("button", {
+        onClick: () => registrarParcial(s.id),
+        style: { ...S.btn("ghost"), padding: "7px 10px", fontSize: 11 }
+      }, "Registrar")), /*#__PURE__*/React.createElement("button", {
+        onClick: () => darBaixa(s.id),
+        style: { ...S.btn("primary"), width: "100%", justifyContent: "center", fontSize: 12 }
+      }, "✓ Dar Baixa (Quitar)")));
+    })));
+  }));
 }
 
 // ── FORNECEDORES ──────────────────────────────────────────────────────────────
@@ -11483,6 +11723,15 @@ function PDVApp() {
   const listaItems = load("pdv_lista_compras", []);
   const listaPendentes = listaItems.filter(i => i.fase !== "recebido" && i.fase !== "faltou").length;
   const entregasAtivas = (pedidos || []).filter(e => e.status !== "concluido").length;
+  const fiadoAtrasados = (() => {
+    const hojeStr = todayStr();
+    const clientes = new Set();
+    (sales || []).filter(s => s.payment === "A Prazo").forEach(s => {
+      const saldo = Math.max(0, +(s.total || 0) - +(s.fiadoPago || 0));
+      if (saldo > 0.004 && s.fiadoVencimento && s.fiadoVencimento < hojeStr) clientes.add(s.customer || "Avulso");
+    });
+    return clientes.size;
+  })();
   const perm = k => {
     var _currentUser$permissi;
     return (currentUser === null || currentUser === void 0 ? void 0 : currentUser.role) === "admin" || (currentUser === null || currentUser === void 0 || (_currentUser$permissi = currentUser.permissions) === null || _currentUser$permissi === void 0 ? void 0 : _currentUser$permissi[k]) === true;
@@ -11493,15 +11742,15 @@ function PDVApp() {
     icon: "home",
     perm: true
   }, {
-    id: "pdv",
-    label: "PDV / Vendas",
-    icon: "cart",
-    perm: perm("pdv")
-  }, {
     id: "atacado",
     label: "Venda Atacado",
     icon: "trending",
     perm: perm("atacado")
+  }, {
+    id: "fiado",
+    label: "Fiado",
+    icon: "alert",
+    perm: perm("fiado")
   }, {
     id: "entregas",
     label: "Entregas",
@@ -11820,7 +12069,13 @@ function PDVApp() {
       marginLeft: "auto",
       fontSize: 11
     }
-  }, listaPendentes), n.id === "entregas" && entregasAtivas > 0 && /*#__PURE__*/React.createElement("span", {
+  }, listaPendentes), n.id === "fiado" && fiadoAtrasados > 0 && /*#__PURE__*/React.createElement("span", {
+    style: {
+      ...S.badge("#ef4444"),
+      marginLeft: "auto",
+      fontSize: 11
+    }
+  }, fiadoAtrasados), n.id === "entregas" && entregasAtivas > 0 && /*#__PURE__*/React.createElement("span", {
     style: {
       ...S.badge("#3b82f6"),
       marginLeft: "auto",
@@ -12006,11 +12261,6 @@ function PDVApp() {
     value: fmt(todayRev),
     sub: "faturamento",
     accent: "#4A5BC4"
-  }, {
-    label: dashboardView === "completo" ? "Receita Total" : "Minha Receita Total",
-    value: fmt(totalRev),
-    sub: "acumulado",
-    accent: "#a78bfa"
   }, {
     label: "Produtos",
     value: products.length,
@@ -12908,6 +13158,11 @@ function PDVApp() {
     persistS: persistS,
     products: products,
     onReload: reloadFromSupabase
+  }), page === "fiado" && /*#__PURE__*/React.createElement(FiadoPage, {
+    S: S,
+    sales: sales,
+    persistS: persistS,
+    notify: notify
   }), page === "usuarios" && /*#__PURE__*/React.createElement(UsersPage, {
     S: S,
     notify: notify,
