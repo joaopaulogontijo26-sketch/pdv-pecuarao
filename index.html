@@ -241,6 +241,11 @@ const LOJA = {
   cidade: "Divinópolis/MG"
 };
 const todayStr = () => new Date().toISOString().slice(0, 10);
+const addDaysStr = n => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // ── Impressão de etiquetas Elgin L42 Pro Full (1 coluna 30x60mm ou 3 colunas 20x30mm) ──
@@ -5161,7 +5166,10 @@ function AtacadoPage(_ref19) {
       comissao,
       comissaoValor,
       vendedor: (currentUser === null || currentUser === void 0 ? void 0 : currentUser.name) || "",
-      obs
+      obs,
+      ...(payment === "A Prazo" ? {
+        fiadoVencimento: addDaysStr(30)
+      } : {})
     };
     persistS([newSale, ...sales]);
     const itensAtacado = items.map(i => ({
@@ -10683,7 +10691,7 @@ function PDVApp() {
     _useState172 = _slicedToArray(_useState171, 2),
     currentUser = _useState172[0],
     setCurrentUser = _useState172[1];
-  const _useState173 = useState("dashboard"),
+  const _useState173 = useState(() => currentUser && currentUser.role !== "admin" && !(currentUser.permissions && currentUser.permissions.atacado === true) ? "dashboard" : "atacado"),
     _useState174 = _slicedToArray(_useState173, 2),
     page = _useState174[0],
     setPage = _useState174[1];
@@ -11925,6 +11933,7 @@ function PDVApp() {
     onLogin: u => {
       setCurrentUser(u);
       save("pdv_session", u);
+      setPage((u === null || u === void 0 ? void 0 : u.role) === "admin" || (u === null || u === void 0 || (u.permissions || {}).atacado) === true ? "atacado" : "dashboard");
     }
   });
   if (!appReady) return /*#__PURE__*/React.createElement("div", {
@@ -14299,7 +14308,8 @@ function PDVApp() {
         vendedor: editSaleForm.vendedor || "",
         tipo: editSaleForm.vendedor ? "atacado" : x.tipo,
         comissaoValor: comissaoCalc,
-        comissaoPaga: editSaleForm.vendedor === x.vendedor ? x.comissaoPaga : false
+        comissaoPaga: editSaleForm.vendedor === x.vendedor ? x.comissaoPaga : false,
+        fiadoVencimento: editSaleForm.payment === "A Prazo" ? x.fiadoVencimento || addDaysStr(30) : x.fiadoVencimento
       } : x));
       // Se essa venda tiver uma entrega vinculada, atualiza também os dados
       // dela (cliente, itens, total e pagamento) para não ficar desatualizada.
