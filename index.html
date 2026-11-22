@@ -5081,6 +5081,8 @@ function AtacadoPage(_ref19) {
     _useState112 = _slicedToArray(_useState111, 2),
     avObs = _useState112[0],
     setAvObs = _useState112[1];
+  const screenAtac = useScreenSize();
+  const colsAtac = screenAtac.w >= 1440 ? 6 : screenAtac.w >= 1024 ? 5 : screenAtac.w >= 768 ? 4 : screenAtac.w >= 480 ? 3 : 2;
   const comissao = (currentUser === null || currentUser === void 0 ? void 0 : currentUser.comissao) || 0;
   // Calcula comissão total: usa comissaoProd do produto se definida, senão comissão do usuário
   const calcComissaoItem = item => {
@@ -5096,7 +5098,7 @@ function AtacadoPage(_ref19) {
     }));
     return map;
   }, [sales]);
-  const filtered = [...products.filter(p => p.stock > 0 && p.atacadoHabilitado === true // só produtos habilitados para atacado
+  const filtered = [...products.filter(p => p.atacadoHabilitado === true // só produtos habilitados para atacado (permite estoque zerado/negativo)
   && (filterCat === "Todos" || p.category === filterCat) && p.name.toLowerCase().includes(search.toLowerCase()))].sort((a, b) => {
     if (sortByAtacado === "name") return a.name.localeCompare(b.name);
     if (sortByAtacado === "nameZ") return b.name.localeCompare(a.name);
@@ -5180,7 +5182,7 @@ function AtacadoPage(_ref19) {
       const ci = items.find(i => i.id === p.id);
       return ci ? {
         ...p,
-        stock: Math.max(0, p.stock - ci.qty)
+        stock: p.stock - ci.qty
       } : p;
     });
     persistP(novosProdutosAtacado);
@@ -5391,8 +5393,8 @@ function AtacadoPage(_ref19) {
   }, filtered.length, " produto(s) dispon\xEDvel(is)"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
-      gridTemplateColumns: "repeat(2,1fr)",
-      gap: 10
+      gridTemplateColumns: "repeat(" + colsAtac + ",1fr)",
+      gap: screenAtac.desktop ? 16 : 12
     }
   }, filtered.map(prod => {
     const inCart = items.find(i => i.id === prod.id);
@@ -5401,31 +5403,35 @@ function AtacadoPage(_ref19) {
       onClick: () => addItem(prod),
       style: {
         background: "var(--bg-card)",
-        border: "1px solid " + (inCart ? "#f59e0b" : "var(--bg-elevated)"),
-        borderRadius: 12,
+        border: "1.5px solid " + (inCart ? "#f59e0b" : "var(--bg-elevated)"),
+        borderRadius: 16,
         overflow: "hidden",
         cursor: "pointer",
-        transition: "border-color .15s",
+        transition: "transform .12s ease, border-color .15s, box-shadow .15s",
         position: "relative",
         userSelect: "none",
+        display: "flex",
+        flexDirection: "column",
+        boxShadow: inCart ? "0 0 0 1px #f59e0b55, 0 4px 14px rgba(245,158,11,.18)" : "0 1px 4px rgba(0,0,0,.18)",
         WebkitTapHighlightColor: "transparent"
       },
       onTouchStart: e => e.currentTarget.style.transform = "scale(.96)",
       onTouchEnd: e => e.currentTarget.style.transform = "none"
-    }, prod.photo ? /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("div", {
       style: {
         width: "100%",
-        height: 80,
+        aspectRatio: "4 / 3",
         overflow: "hidden",
-        background: "#0a0c14",
-        cursor: "zoom-in",
-        position: "relative"
+        background: "linear-gradient(135deg,#11141f,#0a0c14)",
+        cursor: prod.photo ? "zoom-in" : "default",
+        position: "relative",
+        flexShrink: 0
       },
-      onClick: e => {
+      onClick: prod.photo ? e => {
         e.stopPropagation();
         setPhotoModal(prod);
-      }
-    }, /*#__PURE__*/React.createElement("img", {
+      } : undefined
+    }, prod.photo ? /*#__PURE__*/React.createElement("img", {
       src: prod.photo,
       style: {
         width: "100%",
@@ -5433,66 +5439,100 @@ function AtacadoPage(_ref19) {
         objectFit: "cover"
       },
       alt: ""
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        position: "absolute",
-        bottom: 4,
-        right: 4,
-        background: "rgba(0,0,0,.55)",
-        borderRadius: 6,
-        padding: "2px 6px",
-        fontSize: 10,
-        color: "#fff"
-      }
-    }, "\uD83D\uDD0D")) : /*#__PURE__*/React.createElement("div", {
+    }) : /*#__PURE__*/React.createElement("div", {
       style: {
         width: "100%",
-        height: 6,
-        background: "#0a0c14"
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 30,
+        opacity: 0.35
       }
-    }), /*#__PURE__*/React.createElement("div", {
-      style: {
-        padding: 10
-      }
-    }, inCart && /*#__PURE__*/React.createElement("div", {
+    }, "\uD83D\uDCE6"), prod.photo && /*#__PURE__*/React.createElement("div", {
       style: {
         position: "absolute",
-        top: 6,
+        bottom: 6,
         right: 6,
+        background: "rgba(0,0,0,.55)",
+        borderRadius: 7,
+        padding: "3px 7px",
+        fontSize: 11,
+        color: "#fff"
+      }
+    }, "\uD83D\uDD0D"), inCart && /*#__PURE__*/React.createElement("div", {
+      style: {
+        position: "absolute",
+        top: 7,
+        right: 7,
         background: "#f59e0b",
         color: "#000",
         borderRadius: 20,
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 800,
-        padding: "1px 7px",
+        padding: "2px 9px",
+        boxShadow: "0 2px 6px rgba(0,0,0,.3)",
         zIndex: 1
       }
-    }, inCart.qty), /*#__PURE__*/React.createElement("div", {
+    }, inCart.qty)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "9px 10px 8px",
+        flex: 1,
+        display: "flex",
+        flexDirection: "column"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 10,
         color: "var(--text-secondary)",
-        marginBottom: 2
+        marginBottom: 3,
+        textTransform: "uppercase",
+        letterSpacing: ".03em"
       }
     }, prod.category), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 13,
         fontWeight: 600,
-        marginBottom: 4,
-        lineHeight: 1.3
+        marginBottom: 6,
+        lineHeight: 1.3,
+        display: "-webkit-box",
+        WebkitLineClamp: 2,
+        WebkitBoxOrient: "vertical",
+        overflow: "hidden",
+        minHeight: 34
       }
     }, prod.name), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 15,
+        display: "flex",
+        alignItems: "baseline",
+        justifyContent: "space-between",
+        marginTop: "auto"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 16,
         fontWeight: 800,
         color: "#f59e0b"
       }
     }, fmt(prod.priceAtacado || prod.price)), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 11,
-        marginTop: 2,
+        fontSize: 10,
         color: prod.stock < 10 ? "#F07030" : "var(--text-secondary)"
       }
-    }, prod.stock, " ", prod.unit || "unid")));
+    }, prod.stock, " ", prod.unit || "unid"))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 5,
+        padding: "7px 0",
+        fontSize: 12,
+        fontWeight: 700,
+        color: "#f59e0b",
+        background: "#f59e0b14",
+        borderTop: "1px solid var(--bg-elevated)"
+      }
+    }, "+ Adicionar"));
   })), items.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
@@ -9080,26 +9120,40 @@ function FiadoPage(_refFiado) {
     sales = _refFiado.sales,
     persistS = _refFiado.persistS,
     notify = _refFiado.notify;
-  const _useStFiadoExp = useState(null),
-    _useStFiadoExpB = _slicedToArray(_useStFiadoExp, 2),
-    expandido = _useStFiadoExpB[0],
-    setExpandido = _useStFiadoExpB[1];
-  const _useStFiadoParc = useState({}),
-    _useStFiadoParcB = _slicedToArray(_useStFiadoParc, 2),
-    valorParcial = _useStFiadoParcB[0],
-    setValorParcial = _useStFiadoParcB[1];
-  const _useStFiadoVenc = useState({}),
-    _useStFiadoVencB = _slicedToArray(_useStFiadoVenc, 2),
-    vencEdit = _useStFiadoVencB[0],
-    setVencEdit = _useStFiadoVencB[1];
-  const _useStFiadoQuit = useState(false),
-    _useStFiadoQuitB = _slicedToArray(_useStFiadoQuit, 2),
-    mostrarQuitados = _useStFiadoQuitB[0],
-    setMostrarQuitados = _useStFiadoQuitB[1];
+  const _useStFiadoCli = useState(null),
+    _useStFiadoCliB = _slicedToArray(_useStFiadoCli, 2),
+    clienteSel = _useStFiadoCliB[0],
+    setClienteSel = _useStFiadoCliB[1];
+  const _useStFiadoBusca = useState(""),
+    _useStFiadoBuscaB = _slicedToArray(_useStFiadoBusca, 2),
+    buscaCliente = _useStFiadoBuscaB[0],
+    setBuscaCliente = _useStFiadoBuscaB[1];
+  const _useStFiadoTab = useState("pendentes"),
+    _useStFiadoTabB = _slicedToArray(_useStFiadoTab, 2),
+    filtroNota = _useStFiadoTabB[0],
+    setFiltroNota = _useStFiadoTabB[1];
+  const _useStFiadoSel = useState({}),
+    _useStFiadoSelB = _slicedToArray(_useStFiadoSel, 2),
+    selecionadas = _useStFiadoSelB[0],
+    setSelecionadas = _useStFiadoSelB[1];
+  const _useStFiadoVal = useState(""),
+    _useStFiadoValB = _slicedToArray(_useStFiadoVal, 2),
+    valorRecebido = _useStFiadoValB[0],
+    setValorRecebido = _useStFiadoValB[1];
+  const _useStFiadoForma = useState("Dinheiro"),
+    _useStFiadoFormaB = _slicedToArray(_useStFiadoForma, 2),
+    formaPagto = _useStFiadoFormaB[0],
+    setFormaPagto = _useStFiadoFormaB[1];
+  const _useStFiadoData = useState(todayStr()),
+    _useStFiadoDataB = _slicedToArray(_useStFiadoData, 2),
+    dataPagto = _useStFiadoDataB[0],
+    setDataPagto = _useStFiadoDataB[1];
   const hoje = todayStr();
+  const notaStatus = s => s.saldo <= 0.004 ? "paga" : s.fiadoVencimento && s.fiadoVencimento < hoje ? "atrasada" : "pendente";
   const fiadoSales = (sales || []).filter(s => s.payment === "A Prazo").map(s => ({
     ...s,
-    saldo: Math.max(0, +(s.total || 0) - +(s.fiadoPago || 0))
+    saldo: Math.max(0, +(s.total || 0) - +(s.fiadoPago || 0)),
+    codigo: (s.id || "").slice(-6).toUpperCase()
   }));
   const porCliente = {};
   fiadoSales.forEach(s => {
@@ -9107,206 +9161,244 @@ function FiadoPage(_refFiado) {
     if (!porCliente[key]) porCliente[key] = {
       nome: key,
       vendas: [],
-      saldoTotal: 0
+      saldoTotal: 0,
+      pendentes: 0
     };
     porCliente[key].vendas.push(s);
     porCliente[key].saldoTotal += s.saldo;
+    if (s.saldo > 0.004) porCliente[key].pendentes++;
   });
   const todosClientes = Object.values(porCliente).sort((a, b) => b.saldoTotal - a.saldoTotal);
-  const clientesArr = mostrarQuitados ? todosClientes : todosClientes.filter(c => c.saldoTotal > 0.004);
-  const totalDevido = todosClientes.reduce((s, c) => s + c.saldoTotal, 0);
-  const darBaixa = id => {
-    persistS(sales.map(s => s.id === id ? {
-      ...s,
-      fiadoPago: +s.total || 0
-    } : s));
-    notify("Fiado quitado ✓");
+  const clientesComPendencia = todosClientes.filter(c => c.saldoTotal > 0.004);
+  const totalReceber = clientesComPendencia.reduce((s, c) => s + c.saldoTotal, 0);
+  const notasAtrasadasQtd = fiadoSales.filter(s => notaStatus(s) === "atrasada").length;
+  const clientesFiltrados = clientesComPendencia.filter(c => c.nome.toLowerCase().includes(buscaCliente.toLowerCase()));
+  const clienteAtual = clienteSel ? todosClientes.find(c => c.nome === clienteSel) : null;
+  const selIdsKey = Object.keys(selecionadas).filter(id => selecionadas[id]).sort().join(",");
+  useEffect(() => {
+    const selList = fiadoSales.filter(s => selecionadas[s.id]);
+    if (selList.length > 0) {
+      const soma = selList.reduce((s, n) => s + n.saldo, 0);
+      setValorRecebido(soma.toFixed(2).replace(".", ","));
+    }
+    // eslint-disable-next-line
+  }, [selIdsKey]);
+  const toggleSel = id => setSelecionadas(prev => ({
+    ...prev,
+    [id]: !prev[id]
+  }));
+  const notasDoCliente = clienteAtual ? clienteAtual.vendas : [];
+  const notasFiltradas = notasDoCliente.filter(s => filtroNota === "pendentes" ? s.saldo > 0.004 : filtroNota === "atrasadas" ? notaStatus(s) === "atrasada" : filtroNota === "pagas" ? s.saldo <= 0.004 : true).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const todasSelecionadas = notasFiltradas.length > 0 && notasFiltradas.every(s => selecionadas[s.id]);
+  const toggleSelecionarTodas = () => {
+    const novo = { ...selecionadas };
+    notasFiltradas.forEach(s => {
+      novo[s.id] = !todasSelecionadas;
+    });
+    setSelecionadas(novo);
   };
-  const registrarParcial = id => {
-    const v = +valorParcial[id];
-    if (!v || v <= 0) {
+  const selecionadasList = notasFiltradas.filter(s => selecionadas[s.id]);
+  const confirmarPagamento = () => {
+    const valor = parseFloat(String(valorRecebido).replace(",", ".")) || 0;
+    if (valor <= 0) {
       notify("Informe um valor válido!", "error");
       return;
     }
-    persistS(sales.map(s => s.id === id ? {
+    const idsSel = Object.keys(selecionadas).filter(id => selecionadas[id]);
+    if (idsSel.length === 0) {
+      notify("Selecione ao menos uma nota!", "error");
+      return;
+    }
+    const notasSel = fiadoSales.filter(s => idsSel.includes(s.id)).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    let restante = valor;
+    const updates = {};
+    notasSel.forEach(s => {
+      if (restante <= 0.004) return;
+      const aplicar = Math.min(s.saldo, restante);
+      updates[s.id] = +(s.fiadoPago || 0) + aplicar;
+      restante -= aplicar;
+    });
+    persistS(sales.map(s => updates[s.id] !== undefined ? {
       ...s,
-      fiadoPago: Math.min(+s.total || 0, +(s.fiadoPago || 0) + v)
+      fiadoPago: updates[s.id],
+      fiadoPagamentoForma: formaPagto,
+      fiadoPagamentoData: dataPagto
     } : s));
-    setValorParcial(p => ({
-      ...p,
-      [id]: ""
+    notify("Pagamento registrado ✓" + (restante > 0.004 ? " (sobrou " + fmt(restante) + " não aplicado)" : ""));
+    setSelecionadas({});
+    setValorRecebido("");
+  };
+  const tabelaImpressao = (titulo, corpo) => {
+    const win = window.open("", "_blank");
+    if (!win) {
+      notify("Permita pop-ups para imprimir.", "warn");
+      return;
+    }
+    win.document.write("<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + titulo + "</title></head>" + "<body style='font-family:Arial,sans-serif;padding:30px;color:#222'>" + "<h2 style='color:#E8682A;margin:0 0 4px'>" + titulo + "</h2>" + "<div style='color:#666;font-size:13px;margin-bottom:18px'>Pecuarão Gontijo · " + new Date().toLocaleString("pt-BR") + "</div>" + corpo + "<script>setTimeout(function(){window.print()},400)<\/script></body></html>");
+    win.document.close();
+  };
+  const imprimirPedidos = lista => {
+    if (lista.length === 0) {
+      notify("Nenhuma nota para imprimir.", "warn");
+      return;
+    }
+    const th = "style='padding:7px 8px;border-bottom:2px solid #E8682A;text-align:left;font-size:12px'";
+    const td = "style='padding:7px 8px;border-bottom:1px solid #ddd;font-size:12px'";
+    const tdR = "style='padding:7px 8px;border-bottom:1px solid #ddd;font-size:12px;text-align:right'";
+    const corpo = "<table style='width:100%;border-collapse:collapse'>" + "<tr><th " + th + ">N\xBA</th><th " + th + ">Venda</th><th " + th + ">Vence</th><th " + th + " style='text-align:right'>Valor</th><th " + th + " style='text-align:right'>Pago</th><th " + th + " style='text-align:right'>Saldo</th></tr>" + lista.map(s => "<tr><td " + td + ">" + s.codigo + "</td><td " + td + ">" + s.date + "</td><td " + td + ">" + (s.fiadoVencimento || "-") + "</td><td " + tdR + ">" + fmt(s.total) + "</td><td " + tdR + ">" + fmt(s.fiadoPago || 0) + "</td><td " + tdR + "><b>" + fmt(s.saldo) + "</b></td></tr>").join("") + "<tr><td " + td + " colspan='5'><b>Total em aberto</b></td><td " + tdR + "><b>" + fmt(lista.reduce((a, s) => a + s.saldo, 0)) + "</b></td></tr></table>";
+    tabelaImpressao("Fiado \u2014 " + clienteSel, corpo);
+  };
+  const imprimirProdutos = lista => {
+    if (lista.length === 0) {
+      notify("Nenhuma nota para imprimir.", "warn");
+      return;
+    }
+    const agrupado = {};
+    lista.forEach(s => (s.items || []).forEach(i => {
+      agrupado[i.name] = (agrupado[i.name] || 0) + (i.qty || 0);
     }));
-    notify("Pagamento registrado ✓");
+    const linhas = Object.entries(agrupado).sort((a, b) => a[0].localeCompare(b[0]));
+    if (linhas.length === 0) {
+      notify("Nenhum item encontrado nessas notas.", "warn");
+      return;
+    }
+    const th = "style='padding:7px 8px;border-bottom:2px solid #E8682A;text-align:left;font-size:12px'";
+    const td = "style='padding:7px 8px;border-bottom:1px solid #ddd;font-size:12px'";
+    const tdC = "style='padding:7px 8px;border-bottom:1px solid #ddd;font-size:12px;text-align:center'";
+    const corpo = "<table style='width:100%;border-collapse:collapse'>" + "<tr><th " + th + ">Produto</th><th " + th + " style='text-align:center'>Qtd</th></tr>" + linhas.map(([nome, qtd]) => "<tr><td " + td + ">" + nome + "</td><td " + tdC + "><b>" + qtd + "</b></td></tr>").join("") + "</table>";
+    tabelaImpressao("Produtos a Separar \u2014 " + clienteSel, corpo);
   };
-  const salvarVencimento = id => {
-    const d = vencEdit[id];
-    persistS(sales.map(s => s.id === id ? {
-      ...s,
-      fiadoVencimento: d || ""
-    } : s));
-    notify("Vencimento salvo ✓");
-  };
+  const corStatus = st => st === "atrasada" ? "#ef4444" : st === "paga" ? "#4ade80" : "#f59e0b";
+  const labelStatus = st => st === "atrasada" ? "\uD83D\uDD34 Atrasada" : st === "paga" ? "\u2705 Paga" : "\uD83D\uDFE1 No prazo";
   if (fiadoSales.length === 0) return /*#__PURE__*/React.createElement(EmptyState, {
     icon: "⚠️",
     title: "Nenhuma venda a prazo",
     desc: "Vendas com pagamento \"A Prazo\" aparecem aqui para controle de fiado."
   });
+
+  // ── Tela do cliente (detalhe) ──────────────────────────────────────────
+  if (clienteAtual) {
+    return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        setClienteSel(null);
+        setSelecionadas({});
+        setFiltroNota("pendentes");
+      },
+      style: { ...S.btn("ghost"), marginBottom: 12, fontSize: 13 }
+    }, "\u2190 Voltar"), /*#__PURE__*/React.createElement("div", {
+      style: { ...S.card, marginBottom: 12, padding: "14px 16px" }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 16, fontWeight: 800 }
+    }, clienteAtual.nome), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }
+    }, clienteAtual.pendentes, " pendente(s)"), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 20, fontWeight: 800, color: "#ef4444", marginTop: 6 }
+    }, "Saldo: ", fmt(clienteAtual.saldoTotal))), /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 8, marginBottom: 10, overflowX: "auto", paddingBottom: 2 }
+    }, [["pendentes", "Pendentes"], ["atrasadas", "Atrasadas"], ["pagas", "Pagas"], ["todas", "Todas"]].map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+      key: k,
+      onClick: () => setFiltroNota(k),
+      style: { ...S.btn(filtroNota === k ? "primary" : "ghost"), padding: "7px 13px", fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }
+    }, l))), /*#__PURE__*/React.createElement("div", {
+      style: { display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginBottom: 12 }
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: toggleSelecionarTodas,
+      style: { ...S.btn("ghost"), padding: "9px 6px", fontSize: 11, justifyContent: "center" }
+    }, todasSelecionadas ? "☑ Desmarcar" : "☐ Selecionar todas"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => imprimirPedidos(selecionadasList.length > 0 ? selecionadasList : notasFiltradas),
+      style: { ...S.btn("ghost"), padding: "9px 6px", fontSize: 11, justifyContent: "center" }
+    }, "\uD83D\uDDA8\uFE0F Imprimir pedidos"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => imprimirProdutos(selecionadasList.length > 0 ? selecionadasList : notasFiltradas),
+      style: { ...S.btn("ghost"), padding: "9px 6px", fontSize: 11, justifyContent: "center" }
+    }, "\uD83D\uDDA8\uFE0F Imprimir produtos")), selecionadasList.length > 0 && /*#__PURE__*/React.createElement("div", {
+      style: { ...S.card, padding: "10px 14px", marginBottom: 10, display: "flex", justifyContent: "space-between", fontSize: 13 }
+    }, /*#__PURE__*/React.createElement("span", { style: { color: "var(--text-secondary)" } }, selecionadasList.length, " nota(s) \xB7 saldo"), /*#__PURE__*/React.createElement("b", { style: { color: "#f59e0b" } }, fmt(selecionadasList.reduce((a, s) => a + s.saldo, 0)))), selecionadasList.length > 0 && /*#__PURE__*/React.createElement("div", {
+      style: { ...S.card, marginBottom: 14, padding: 14, border: "1.5px solid #4ade8060" }
+    }, /*#__PURE__*/React.createElement("div", { style: { ...S.lbl, marginBottom: 5 } }, "Valor recebido (R$)"), /*#__PURE__*/React.createElement("input", {
+      type: "text",
+      inputMode: "decimal",
+      style: { ...S.input, marginBottom: 10 },
+      value: valorRecebido,
+      onChange: e => setValorRecebido(e.target.value)
+    }), /*#__PURE__*/React.createElement("div", { style: { ...S.lbl, marginBottom: 5 } }, "Forma de pagamento"), /*#__PURE__*/React.createElement("select", {
+      style: { ...S.input, marginBottom: 10 },
+      value: formaPagto,
+      onChange: e => setFormaPagto(e.target.value)
+    }, ["Dinheiro", "Pix", "Cart\xE3o D\xE9bito", "Cart\xE3o Cr\xE9dito", "Transfer\xEAncia"].map(o => /*#__PURE__*/React.createElement("option", { key: o, value: o }, o))), /*#__PURE__*/React.createElement("div", { style: { ...S.lbl, marginBottom: 5 } }, "Data"), /*#__PURE__*/React.createElement("input", {
+      type: "date",
+      style: { ...S.input, marginBottom: 8 },
+      value: dataPagto,
+      onChange: e => setDataPagto(e.target.value)
+    }), /*#__PURE__*/React.createElement("div", {
+      style: { fontSize: 11, color: "var(--text-secondary)", marginBottom: 12 }
+    }, "O valor \xE9 aplicado nas notas selecionadas, da mais antiga para a mais nova."), /*#__PURE__*/React.createElement("div", {
+      style: { display: "flex", gap: 8 }
+    }, /*#__PURE__*/React.createElement("button", {
+      onClick: () => setSelecionadas({}),
+      style: { ...S.btn("ghost"), flex: 1, justifyContent: "center" }
+    }, "Cancelar"), /*#__PURE__*/React.createElement("button", {
+      onClick: confirmarPagamento,
+      style: { ...S.btn("primary"), flex: 1, justifyContent: "center", background: "#4ade80", borderColor: "#4ade80", color: "#000" }
+    }, "\u2705 Confirmar"))), notasFiltradas.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+      icon: "✅",
+      title: "Nada por aqui",
+      desc: "Nenhuma nota nesse filtro."
+    }) : notasFiltradas.map(s => {
+      const st = notaStatus(s);
+      const sel = !!selecionadas[s.id];
+      return /*#__PURE__*/React.createElement("div", {
+        key: s.id,
+        onClick: () => toggleSel(s.id),
+        style: { ...S.card, marginBottom: 8, padding: 10, display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer", border: "1.5px solid " + (sel ? "#f59e0b" : "var(--bg-elevated)") }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: { width: 20, height: 20, borderRadius: 5, border: "1.5px solid " + (sel ? "#f59e0b" : "var(--text-secondary)"), background: sel ? "#f59e0b" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, flexShrink: 0, marginTop: 1 }
+      }, sel && "✓"), /*#__PURE__*/React.createElement("div", { style: { flex: 1 } }, /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 13, fontWeight: 700 }
+      }, "N\xBA ", s.codigo, " \xB7 ", fmt(s.total)), /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }
+      }, "Venda: ", s.date, " \xB7 Vence: ", s.fiadoVencimento || "-", " \xB7 Pago: ", fmt(s.fiadoPago || 0))), /*#__PURE__*/React.createElement("div", {
+        style: { textAlign: "right", flexShrink: 0 }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 15, fontWeight: 800, color: "#f59e0b" }
+      }, fmt(s.saldo)), /*#__PURE__*/React.createElement("div", {
+        style: { fontSize: 11, color: corStatus(st), marginTop: 2, fontWeight: 600 }
+      }, labelStatus(st))));
+    }));
+  }
+
+  // ── Tela de lista de clientes ───────────────────────────────────────────
   return /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    style: {
-      ...S.card,
-      marginBottom: 14,
-      padding: "14px 16px",
-      border: "1px solid #ef444440"
-    }
+    style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }
   }, /*#__PURE__*/React.createElement("div", {
-    style: { ...S.lbl, marginBottom: 4 }
-  }, "Total em Aberto (Fiado)"), /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: 22,
-      fontWeight: 800,
-      color: "#ef4444"
-    }
-  }, fmt(totalDevido))), /*#__PURE__*/React.createElement("label", {
-    style: {
-      display: "flex",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 12,
-      fontSize: 12,
-      color: "var(--text-secondary)",
-      cursor: "pointer"
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    type: "checkbox",
-    checked: mostrarQuitados,
-    onChange: e => setMostrarQuitados(e.target.checked)
-  }), "Mostrar clientes quitados"), clientesArr.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
+    style: { ...S.card, padding: "12px 14px" }
+  }, /*#__PURE__*/React.createElement("div", { style: { ...S.lbl, marginBottom: 4 } }, "Total a Receber"), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 19, fontWeight: 800, color: "#ef4444" }
+  }, fmt(totalReceber))), /*#__PURE__*/React.createElement("div", {
+    style: { ...S.card, padding: "12px 14px" }
+  }, /*#__PURE__*/React.createElement("div", { style: { ...S.lbl, marginBottom: 4 } }, "Notas Atrasadas"), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 19, fontWeight: 800, color: notasAtrasadasQtd > 0 ? "#ef4444" : "#4ade80" }
+  }, notasAtrasadasQtd))), /*#__PURE__*/React.createElement("input", {
+    placeholder: "Buscar cliente...",
+    value: buscaCliente,
+    onChange: e => setBuscaCliente(e.target.value),
+    style: { ...S.input, marginBottom: 12 }
+  }), clientesFiltrados.length === 0 ? /*#__PURE__*/React.createElement(EmptyState, {
     icon: "✅",
     title: "Tudo em dia!",
     desc: "Nenhum saldo fiado em aberto."
-  }) : clientesArr.map(c => {
-    const aberto = expandido === c.nome;
-    const temAtraso = c.vendas.some(s => s.saldo > 0.004 && s.fiadoVencimento && s.fiadoVencimento < hoje);
-    return /*#__PURE__*/React.createElement("div", {
-      key: c.nome,
-      style: {
-        ...S.card,
-        marginBottom: 10,
-        padding: 0,
-        overflow: "hidden",
-        border: "1px solid " + (temAtraso ? "#ef444450" : "var(--bg-elevated)")
-      }
-    }, /*#__PURE__*/React.createElement("div", {
-      onClick: () => setExpandido(aberto ? null : c.nome),
-      style: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "12px 14px",
-        cursor: "pointer"
-      }
-    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 14, fontWeight: 700 }
-    }, c.nome), /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 11,
-        color: "var(--text-secondary)",
-        marginTop: 2
-      }
-    }, c.vendas.length + " venda(s) a prazo" + (temAtraso ? " · ⚠️ atrasado" : ""))), /*#__PURE__*/React.createElement("div", {
-      style: { textAlign: "right" }
-    }, /*#__PURE__*/React.createElement("div", {
-      style: {
-        fontSize: 16,
-        fontWeight: 800,
-        color: c.saldoTotal > 0.004 ? "#ef4444" : "#4ade80"
-      }
-    }, fmt(c.saldoTotal)), /*#__PURE__*/React.createElement("div", {
-      style: { fontSize: 10, color: "var(--icon-muted)" }
-    }, c.saldoTotal > 0.004 ? "em aberto" : "quitado"))), aberto && /*#__PURE__*/React.createElement("div", {
-      style: {
-        borderTop: "1px solid var(--bg-elevated)",
-        padding: "10px 14px"
-      }
-    }, c.vendas.map(s => {
-      const atrasada = s.saldo > 0.004 && s.fiadoVencimento && s.fiadoVencimento < hoje;
-      return /*#__PURE__*/React.createElement("div", {
-        key: s.id,
-        style: {
-          ...S.card,
-          marginBottom: 8,
-          padding: 10,
-          border: "1px solid " + (atrasada ? "#ef444450" : "var(--bg-elevated)")
-        }
-      }, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "flex",
-          justifyContent: "space-between",
-          fontSize: 12,
-          marginBottom: 4
-        }
-      }, /*#__PURE__*/React.createElement("span", null, s.date + " " + (s.time || "")), /*#__PURE__*/React.createElement("span", {
-        style: { fontWeight: 700 }
-      }, fmt(s.total))), /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "var(--text-secondary)",
-          marginBottom: 6
-        }
-      }, "Pago: " + fmt(s.fiadoPago || 0) + " · Saldo: ", /*#__PURE__*/React.createElement("b", {
-        style: { color: s.saldo > 0.004 ? "#ef4444" : "#4ade80" }
-      }, fmt(s.saldo))), atrasada && /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontSize: 11,
-          color: "#ef4444",
-          fontWeight: 700,
-          marginBottom: 6
-        }
-      }, "⚠️ Vencido em " + new Date(s.fiadoVencimento + "T12:00").toLocaleDateString("pt-BR")), /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "grid",
-          gridTemplateColumns: "1fr auto",
-          gap: 8,
-          alignItems: "flex-end",
-          marginBottom: 6
-        }
-      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-        style: { ...S.lbl, marginBottom: 3, fontSize: 9 }
-      }, "Vencimento"), /*#__PURE__*/React.createElement("input", {
-        type: "date",
-        style: { ...S.input, padding: "6px 8px", fontSize: 12 },
-        value: vencEdit[s.id] !== undefined ? vencEdit[s.id] : s.fiadoVencimento || "",
-        onChange: e => setVencEdit(v => ({ ...v, [s.id]: e.target.value }))
-      })), /*#__PURE__*/React.createElement("button", {
-        onClick: () => salvarVencimento(s.id),
-        style: { ...S.btn("ghost"), padding: "7px 10px", fontSize: 11 }
-      }, "Salvar")), s.saldo > 0.004 && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
-        style: {
-          display: "grid",
-          gridTemplateColumns: "1fr auto",
-          gap: 8,
-          alignItems: "flex-end",
-          marginBottom: 6
-        }
-      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-        style: { ...S.lbl, marginBottom: 3, fontSize: 9 }
-      }, "Pagamento parcial (R$)"), /*#__PURE__*/React.createElement("input", {
-        type: "number",
-        step: "0.01",
-        min: "0",
-        style: { ...S.input, padding: "6px 8px", fontSize: 12 },
-        value: valorParcial[s.id] || "",
-        placeholder: "0,00",
-        onChange: e => setValorParcial(v => ({ ...v, [s.id]: e.target.value }))
-      })), /*#__PURE__*/React.createElement("button", {
-        onClick: () => registrarParcial(s.id),
-        style: { ...S.btn("ghost"), padding: "7px 10px", fontSize: 11 }
-      }, "Registrar")), /*#__PURE__*/React.createElement("button", {
-        onClick: () => darBaixa(s.id),
-        style: { ...S.btn("primary"), width: "100%", justifyContent: "center", fontSize: 12 }
-      }, "✓ Dar Baixa (Quitar)")));
-    })));
-  }));
+  }) : clientesFiltrados.map(c => /*#__PURE__*/React.createElement("div", {
+    key: c.nome,
+    onClick: () => setClienteSel(c.nome),
+    style: { ...S.card, marginBottom: 10, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }
+  }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 14, fontWeight: 700 }
+  }, c.nome), /*#__PURE__*/React.createElement("div", {
+    style: { fontSize: 11, color: "var(--text-secondary)", marginTop: 2 }
+  }, c.pendentes, " pendente(s)")), /*#__PURE__*/React.createElement("div", {
+    style: { display: "flex", alignItems: "center", gap: 6 }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: { fontSize: 16, fontWeight: 800 }
+  }, fmt(c.saldoTotal)), /*#__PURE__*/React.createElement("span", { style: { color: "var(--icon-muted)" } }, "\u203A")))));
 }
 
 // ── FORNECEDORES ──────────────────────────────────────────────────────────────
@@ -11158,17 +11250,9 @@ function PDVApp() {
     ...changes
   } : p));
   const addToCart = p => {
-    if (p.stock <= 0) {
-      notify("Produto sem estoque!", "error");
-      return;
-    }
     setCart(c => {
       const ex = c.find(i => i.id === p.id);
       if (ex) {
-        if (ex.qty >= p.stock) {
-          notify("Estoque insuficiente!", "error");
-          return c;
-        }
         return c.map(i => i.id === p.id ? {
           ...i,
           qty: i.qty + 1
@@ -11234,7 +11318,7 @@ function PDVApp() {
       const ci = cart.find(i => i.id === prod.id);
       return ci ? {
         ...prod,
-        stock: Math.max(0, prod.stock - ci.qty)
+        stock: prod.stock - ci.qty
       } : prod;
     });
     // Atualiza local pra resposta instantânea (funciona offline também).
