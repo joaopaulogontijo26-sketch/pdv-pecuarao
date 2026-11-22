@@ -11639,7 +11639,7 @@ function PDVApp() {
       const drawHeader = () => {
         d.setFontSize(16);
         d.setTextColor(232, 104, 42);
-        d.text("Cat\xE1logo Atacado \u2014 Pecu\xE3o Gontijo", margin, 16);
+        d.text("Cat\xE1logo Atacado \u2014 Atacad\xE3o 3J", margin, 16);
         d.setFontSize(9);
         d.setTextColor(120);
         d.text("Gerado: " + new Date().toLocaleString("pt-BR"), margin, 22);
@@ -11677,7 +11677,23 @@ function PDVApp() {
         if (dataUrl) {
           try {
             const fmtImg = dataUrl.includes("image/png") ? "PNG" : "JPEG";
-            d.addImage(dataUrl, fmtImg, x + 3, y + 3, cardW - 6, imgH, undefined, "FAST");
+            const boxW = cardW - 6;
+            let drawW = boxW, drawH = imgH;
+            try {
+              const props = d.getImageProperties(dataUrl);
+              const ratio = props.width / props.height;
+              const boxRatio = boxW / imgH;
+              if (ratio > boxRatio) {
+                drawW = boxW;
+                drawH = drawW / ratio;
+              } else {
+                drawH = imgH;
+                drawW = drawH * ratio;
+              }
+            } catch (_) {}
+            const drawX = x + 3 + (boxW - drawW) / 2;
+            const drawY = y + 3 + (imgH - drawH) / 2;
+            d.addImage(dataUrl, fmtImg, drawX, drawY, drawW, drawH, undefined, "FAST");
           } catch (_) {}
         }
         d.setFontSize(8.5);
