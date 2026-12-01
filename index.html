@@ -8090,6 +8090,18 @@ function EntregasPage(_ref24) {
     }
     printHTMLDoc(html, ped.numero || "Pedido", modo, modo === "80mm" ? 80 : null);
   };
+  const enviarWhatsAppPedido = ped => {
+    const st = ST[ped.status];
+    const pgStatus = ped.pagamento || "";
+    const pgLabel = pgStatus === "pago" ? "✅ PAGO" : pgStatus === "troco" ? "💵 LEVAR TROCO" : pgStatus === "maquina" ? "📲 LEVAR MÁQUINA" : pgStatus === "troco_maquina" ? "💵📲 LEVAR TROCO + MÁQUINA" : "";
+    const linhasItens = (ped.itens || []).map(i => i.qty + "x " + i.name + " - " + fmt(i.price * i.qty) + (i.obs ? "\n   _obs: " + i.obs + "_" : "")).join("\n");
+    const subtotalTxt = ped.desconto > 0 ? "\nSubtotal: " + fmt(ped.total + ped.desconto) + "\nDesconto: -" + fmt(ped.desconto) : "";
+    const texto = "*PEDIDO DE ENTREGA*\n" + ped.numero + " · " + ped.criadoData + " " + ped.criadoHora + "\n\n" + "Cliente: " + ped.cliente + "\n" + (ped.endereco ? "Endereço: " + ped.endereco + "\n" : "") + "\n" + "*Itens:*\n" + linhasItens + "\n" + subtotalTxt + "\n\n" + "*TOTAL: " + fmt(ped.total) + "*" + (pgLabel ? "\n" + pgLabel : "") + (ped.obs ? "\n\nObs: " + ped.obs : "") + "\n\n_" + st.emoji + " " + st.label + "_";
+    const digitos = (ped.telefone || "").replace(/\D/g, "");
+    const numero = digitos ? digitos.length <= 11 ? "55" + digitos : digitos : "";
+    const url = "https://wa.me/" + numero + "?text=" + encodeURIComponent(texto);
+    window.open(url, "_blank");
+  };
   const vendaSelecionada = sales.find(s => s.id === nForm.vendaId);
   const clienteSel = customers.find(c => c.name === ((vendaSelecionada === null || vendaSelecionada === void 0 ? void 0 : vendaSelecionada.customer) || nForm.cliente));
   const enderecoDoCliente = clienteSel ? [clienteSel.rua && clienteSel.rua + (clienteSel.numero ? ", " + clienteSel.numero : ""), clienteSel.bairro, clienteSel.cidade && clienteSel.cidade + (clienteSel.uf ? " - " + clienteSel.uf : ""), clienteSel.cep && "CEP: " + clienteSel.cep].filter(Boolean).join(" · ") : "";
@@ -8500,13 +8512,13 @@ function EntregasPage(_ref24) {
         overflow: "hidden",
         zIndex: 20
       }
-    }, [["80mm", "\uD83E\uDDFE T\xE9rmica 80mm"], ["a4", "\uD83D\uDCC4 Folha A4"]].map(_refPM => {
+    }, [["80mm", "\uD83E\uDDFE T\xE9rmica 80mm"], ["a4", "\uD83D\uDCC4 Folha A4"], ["whatsapp", "\uD83D\uDCE4 Enviar WhatsApp"]].map(_refPM => {
       let val = _refPM[0],
         label = _refPM[1];
       return /*#__PURE__*/React.createElement("button", {
         key: val,
         onClick: () => {
-          imprimirBrowser(ped, val);
+          if (val === "whatsapp") enviarWhatsAppPedido(ped);else imprimirBrowser(ped, val);
           setPrintMenuId(null);
         },
         style: {
@@ -11639,7 +11651,7 @@ function PDVApp() {
       const drawHeader = () => {
         d.setFontSize(16);
         d.setTextColor(232, 104, 42);
-        d.text("Cat\xE1logo Atacado \u2014 Atacad\xE3o 3J", margin, 16);
+        d.text("Cat\xE1logo Atacado \u2014 Pecu\xE3o Gontijo", margin, 16);
         d.setFontSize(9);
         d.setTextColor(120);
         d.text("Gerado: " + new Date().toLocaleString("pt-BR"), margin, 22);
@@ -11677,23 +11689,7 @@ function PDVApp() {
         if (dataUrl) {
           try {
             const fmtImg = dataUrl.includes("image/png") ? "PNG" : "JPEG";
-            const boxW = cardW - 6;
-            let drawW = boxW, drawH = imgH;
-            try {
-              const props = d.getImageProperties(dataUrl);
-              const ratio = props.width / props.height;
-              const boxRatio = boxW / imgH;
-              if (ratio > boxRatio) {
-                drawW = boxW;
-                drawH = drawW / ratio;
-              } else {
-                drawH = imgH;
-                drawW = drawH * ratio;
-              }
-            } catch (_) {}
-            const drawX = x + 3 + (boxW - drawW) / 2;
-            const drawY = y + 3 + (imgH - drawH) / 2;
-            d.addImage(dataUrl, fmtImg, drawX, drawY, drawW, drawH, undefined, "FAST");
+            d.addImage(dataUrl, fmtImg, x + 3, y + 3, cardW - 6, imgH, undefined, "FAST");
           } catch (_) {}
         }
         d.setFontSize(8.5);
