@@ -355,6 +355,34 @@ const retryTombstones = async () => {
   }
 };
 
+// ── NOTIFICAÇÃO NO TELEGRAM (avisa quando um pedido é criado) ────────────────
+// 1) Fale com @BotFather no Telegram, crie um bot (/newbot) e copie o token.
+// 2) Mande qualquer mensagem pro seu bot novo, depois abra no navegador:
+//    https://api.telegram.org/bot<SEU_TOKEN>/getUpdates
+//    e copie o número em "chat":{"id": ...} — esse é o TELEGRAM_CHAT_ID.
+// 3) Cole os dois valores abaixo. Deixando em branco, a notificação é
+//    simplesmente ignorada (não quebra nada no app).
+const TELEGRAM_BOT_TOKEN = "9234882057:AAErlfwIm-Q6HQxhE3F3i1OMLuHyjvb4r0A";
+const TELEGRAM_CHAT_ID = "7992571527";
+async function notificarTelegram(texto) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+  try {
+    await fetch("https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        chat_id: TELEGRAM_CHAT_ID,
+        text: texto,
+        parse_mode: "HTML"
+      })
+    });
+  } catch (e) {
+    console.warn("[PDV] notificarTelegram falhou:", e.message);
+  }
+}
+
 // ── BANCO DE DADOS: SERVIDOR É A FONTE ÚNICA DE VERDADE ───────────────────────
 // ── SUPABASE DIRETO ──────────────────────────────────────────────────────────
 const SUPABASE_URL = "https://jyrugkklsacswgysjser.supabase.co";
@@ -5223,6 +5251,7 @@ function AtacadoPage(_ref19) {
       vendaId: saleId
     };
     persistE([novoPedido, ...pedidosAtuais]);
+    notificarTelegram("🆕 <b>Novo pedido</b> " + novoPedido.numero + "\nCliente: " + novoPedido.cliente + "\nTotal: " + fmt(novoPedido.total) + "\nItens: " + saleItems.length + "\nLançado por: " + ((currentUser === null || currentUser === void 0 ? void 0 : currentUser.name) || "-"));
     notify("Venda atacado finalizada! Entrega criada: " + novoPedido.numero + (comissao > 0 ? " · Comissão: " + fmt(comissaoValor) : "") + " ✓");
     setItems([]);
     setCliente("Avulso");
@@ -7967,6 +7996,7 @@ function EntregasPage(_ref24) {
       vendaId: form.vendaId || null
     };
     persistE([novo, ...pedidos]);
+    notificarTelegram("🆕 <b>Novo pedido</b> " + novo.numero + "\nCliente: " + novo.cliente + "\nTotal: " + fmt(novo.total) + "\nItens: " + novo.itens.length);
     setNewPedido(false);
     notify("Pedido " + novo.numero + " criado! ✓");
   };
@@ -11376,6 +11406,7 @@ function PDVApp() {
         vendaId: saleId
       };
       persistE([novoPedido, ...peds]);
+      notificarTelegram("🆕 <b>Novo pedido</b> " + novoPedido.numero + "\nCliente: " + novoPedido.cliente + "\nTotal: " + fmt(novoPedido.total) + "\nItens: " + novoPedido.itens.length);
       notify("Venda finalizada + Entrega criada! 🚚");
     } else notify("Venda de " + fmt(cartTotal) + " finalizada! ✓");
     setCart([]);
