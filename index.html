@@ -620,7 +620,11 @@ const _toRow = {
     vendedor: s.vendedor || '',
     comissao_valor: +(s.comissaoValor || 0),
     comissao_paga: s.comissaoPaga || false,
-    obs: s.obs || ''
+    obs: s.obs || '',
+    fiado_vencimento: s.fiadoVencimento || null,
+    fiado_pago: +(s.fiadoPago || 0),
+    fiado_pagamento_forma: s.fiadoPagamentoForma || '',
+    fiado_pagamento_data: s.fiadoPagamentoData || null
   }),
   entregas: e => ({
     id: e.id,
