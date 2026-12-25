@@ -8926,7 +8926,7 @@ function EntregasPage(_ref24) {
           items: [...f.items, {
             name: p.name,
             qty: 1,
-            price: +((editPed && editPed.tipo === "atacado" ? p.priceAtacado || p.price : p.price) || 0),
+            price: +(p.priceAtacado || p.price || 0),
             cost: +(p.costPrice || 0)
           }]
         };
@@ -8950,7 +8950,7 @@ function EntregasPage(_ref24) {
       color: "#E8682A",
       fontWeight: 700
     }
-  }, fmt(p.price)))), products.filter(p => p.name.toLowerCase().includes(editPedAddBusca.toLowerCase())).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, fmt(p.priceAtacado || p.price)))), products.filter(p => p.name.toLowerCase().includes(editPedAddBusca.toLowerCase())).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "10px 12px",
       fontSize: 12,
@@ -14313,7 +14313,7 @@ function PDVApp() {
           items: [...f.items, {
             name: p.name,
             qty: 1,
-            price: +(p.price || 0),
+            price: +(p.priceAtacado || p.price || 0),
             cost: +(p.costPrice || 0)
           }]
         };
@@ -14337,7 +14337,7 @@ function PDVApp() {
       color: "#E8682A",
       fontWeight: 700
     }
-  }, fmt(p.price)))), products.filter(p => p.name.toLowerCase().includes(editSaleAddBusca.toLowerCase())).length === 0 && /*#__PURE__*/React.createElement("div", {
+  }, fmt(p.priceAtacado || p.price)))), products.filter(p => p.name.toLowerCase().includes(editSaleAddBusca.toLowerCase())).length === 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "10px 12px",
       fontSize: 12,
